@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIブラインドテスト｜どの回答がどのAI？</title>
+<style>
+  :root { --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --accent:#2f6fed; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; }
+  body {
+    font-family: Inter, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    color: var(--ink); background:#eef0f3;
+  }
+
+  /* ===== 共通シェル（どのサービスにも似せない中立デザイン） ===== */
+  .shell-header { background:#111827; color:#fff; padding:18px 20px 0; }
+  .shell-header h1 { margin:0 0 4px; font-size:20px; letter-spacing:.02em; }
+  .shell-header p { margin:0 0 14px; font-size:13px; color:#cbd5e1; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab {
+    appearance:none; border:0; cursor:pointer; font:inherit; font-weight:700; font-size:15px;
+    padding:10px 22px; border-radius:10px 10px 0 0; background:#374151; color:#e5e7eb;
+  }
+  .tab[aria-selected="true"] { background:#eef0f3; color:#111827; }
+  .stage { padding:24px 16px 48px; }
+  .panel { display:none; max-width:1000px; margin:0 auto; }
+  .panel.active { display:block; }
+  .panel-label {
+    display:inline-block; margin:0 0 12px; font-weight:800; font-size:14px; letter-spacing:.08em;
+    background:#111827; color:#fff; padding:6px 14px; border-radius:999px;
+  }
+  .frame { border-radius:14px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.12); }
+  .hint { text-align:center; color:var(--muted); font-size:12px; margin-top:14px; }
+
+  /* ===== 回答画面（3画面共通スタイル） ===== */
+  .ui { background:#fff; color:#1f2328; padding:36px 40px 40px; }
+  .ui .inner { max-width:760px; margin:0 auto; }
+  .ui .user { display:flex; justify-content:flex-end; margin-bottom:30px; }
+  .ui .user div { background:#f1f3f5; border-radius:16px; padding:12px 20px; font-size:15.5px; line-height:1.7; max-width:65%; }
+  .ui p { font-size:15.5px; line-height:1.8; margin:0 0 14px; }
+  .ui h3 { font-size:17px; font-weight:700; margin:28px 0 10px; }
+  .ui .item-title { font-weight:700; margin:16px 0 4px; }
+  .ui ul { list-style:disc; padding-left:24px; margin:6px 0 16px; }
+  .ui li { font-size:15.5px; line-height:1.8; margin:0 0 8px; }
+  .ui table { width:100%; border-collapse:collapse; font-size:15px; margin:4px 0 8px; }
+  .ui th { text-align:left; font-weight:700; padding:10px 0; border-bottom:1px solid #e5e7eb; width:50%; }
+  .ui td { padding:11px 0; border-bottom:1px solid #eef0f2; }
+  .ui tr:last-child td { border-bottom:0; }
+  .ui .card { border:1px solid #e5e7eb; border-radius:12px; padding:18px 22px 20px; margin:6px 0 10px; }
+  .ui .card-cap { font-size:13.5px; color:#6b7280; margin:0 0 12px; }
+  .ui .step { display:grid; grid-template-columns:30px 1fr; column-gap:6px; }
+  .ui .step .num, .ui .step .time { font-size:15.5px; }
+  .ui .step .time { margin:0 0 4px; }
+  .ui .step .desc { font-size:15.5px; border-left:2px solid #e5e7eb; margin-left:-24px; padding:2px 0 14px 24px; }
+  .ui .step:last-child .desc { border-left-color:transparent; padding-bottom:0; }
+  .ui .exp-head { display:flex; justify-content:space-between; align-items:center; margin:2px 0 14px; }
+  .ui .exp-head b { font-size:16px; }
+  .ui .exp-pct { font-size:22px; font-weight:700; }
+  .ui .bar { height:8px; background:#eef0f2; border-radius:999px; overflow:hidden; margin-bottom:14px; }
+  .ui .bar span { display:block; height:100%; width:0; background:#1f2328; border-radius:999px; transition:width .3s; }
+  .ui .check { display:flex; align-items:center; gap:14px; padding:8px 0; font-size:15.5px; cursor:pointer; user-select:none; }
+  .ui .check i { width:24px; height:24px; border-radius:50%; border:1.5px solid #d1d5db; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .ui .check.on i { background:#1f2328; border-color:#1f2328; }
+  .ui .check.on i::after { content:""; width:10px; height:6px; border:2px solid #fff; border-top:0; border-right:0; transform:rotate(-45deg) translate(1px,-1px); }
+  .ui .check.on span { color:#9ca3af; text-decoration:line-through; }
+  .ui .exp-foot { border-top:1px solid #e5e7eb; margin-top:12px; padding-top:14px; }
+  .ui .exp-state { font-size:13.5px; color:#6b7280; margin:0 0 12px; }
+  .ui .reset { width:100%; background:#fff; border:1px solid #d1d5db; border-radius:10px; padding:10px; font:inherit; font-size:14.5px; color:#374151; cursor:pointer; }
+  .ui .reset:hover { background:#f9fafb; }
+
+  /* ===== 回答パネル ===== */
+  .quiz { background:#fff; border-radius:14px; padding:28px; box-shadow:0 6px 24px rgba(0,0,0,.08); }
+  .quiz h2 { margin:0 0 6px; font-size:20px; }
+  .quiz .sub { margin:0 0 22px; color:var(--muted); font-size:14px; }
+  .q-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px 0; border-top:1px solid var(--line); }
+  .q-row .lbl { font-weight:800; width:72px; }
+  .q-row .opts { display:flex; gap:8px; flex-wrap:wrap; }
+  .opt { border:1.5px solid #d1d5db; background:#fff; border-radius:999px; padding:8px 18px; font:inherit; font-size:15px; cursor:pointer; }
+  .opt.sel { border-color:var(--accent); background:#eaf1ff; color:#1d4ed8; font-weight:700; }
+  .q-row .res { font-weight:700; margin-left:auto; min-width:150px; text-align:right; }
+  .ok { color:#15803d; } .ng { color:#b91c1c; }
+  .q-actions { display:flex; gap:10px; margin-top:20px; flex-wrap:wrap; }
+  .btn { border:0; border-radius:10px; padding:12px 22px; font:inherit; font-weight:700; font-size:15px; cursor:pointer; }
+  .btn.primary { background:#111827; color:#fff; }
+  .btn.ghost { background:#f3f4f6; color:#111827; }
+  .score { margin-top:18px; font-size:18px; font-weight:800; }
+
+  @media (prefers-reduced-motion: reduce){
+    .ui .bar span { transition:none; }
+  }
+  @media (max-width:640px){
+    .ui { padding:24px 18px; }
+    .ui .user div { max-width:88%; }
+    .q-row .res { margin-left:0; text-align:left; }
+  }
+</style>
+</head>
+<body>
+
+<header class="shell-header">
+  <p style="margin:0 0 6px;font-size:12px"><a href="../../index.html" style="color:#cbd5e1">← スライド一覧へ</a></p>
+  <h1>AIブラインドテスト：どの回答がどのAI？</h1>
+  <p>3つのAIに同じ質問をしました。画面A〜Cがそれぞれどのモデルの回答か当ててください。</p>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-target="A" aria-selected="true">画面 A</button>
+    <button class="tab" role="tab" data-target="B" aria-selected="false">画面 B</button>
+    <button class="tab" role="tab" data-target="C" aria-selected="false">画面 C</button>
+    <button class="tab" role="tab" data-target="Q" aria-selected="false">回答する</button>
+  </nav>
+</header>
+
+<main class="stage">
+
+  <!-- ================= 画面A ================= -->
+  <section class="panel active" id="panel-A">
+    <span class="panel-label">画面 A</span>
+    <div class="frame ui"><div class="inner">
+      <div class="user"><div>「布団から出たくない」という<br>人類最大の課題を解決してください。</div></div>
+
+      <p>人類最大の課題、本気で解決しましょう。</p>
+
+      <h3>原因</h3>
+      <p>布団から出たくないのは、意志が弱いからではありません。<strong>布団の中と外の温度差</strong>が原因です。冬の朝は布団の中が約33℃なのに対し、部屋は10℃台まで下がることも珍しくありません。体は合理的に「出たら損だ」と判断しているだけです。</p>
+      <p>なので、気合いで解決しようとせず、<strong>温度差をなくす</strong>のが正解です。</p>
+
+      <h3>解決策（効く順）</h3>
+      <p class="item-title">1. エアコンのタイマーで、起きる30分前に部屋を暖める</p>
+      <p>いちばん効果があります。部屋が20℃以上あれば、布団の外は罰ゲームではなくなります。古いエアコンでタイマーが使いにくい場合は、スマートリモコン（3,000〜5,000円程度）を使うとスマホで細かく設定できます。</p>
+      <p class="item-title">2. 翌日の服を布団の中に入れて寝る</p>
+      <p>着替えるときの「冷たい服」という第二の壁がなくなります。費用はゼロです。</p>
+      <p class="item-title">3. アラームを部屋の反対側に置く</p>
+      <p>止めに行くには立ち上がるしかありません。一度立ってしまえば、また布団に戻るほうが面倒になります。</p>
+      <p class="item-title">4. 起きてすぐ明るい光を浴びる</p>
+      <p>カーテンを少し開けて寝るか、照明のタイマーを使います。光を浴びると眠気のホルモンが減り、頭が起きます。</p>
+      <p class="item-title">5. 起きた直後に楽しみを用意する</p>
+      <p>タイマー付きの電気ケトルで白湯を用意しておく、好きなパンを買っておく、などです。「布団の外にいいことがある」状態にしておきます。</p>
+
+      <h3>最小構成</h3>
+      <p>全部やるのが面倒なら、<strong>①エアコンタイマーと②服を布団に入れる</strong>の2つだけで、体感はかなり変わります。</p>
+      <p style="margin:0">それでも出られない日は、無理せず「5分だけ布団の中でスマホを見る」と決めて、5分後にアラームを鳴らしましょう。<br>出られないこと自体を責めるより、<strong>だらだらする時間に上限を設ける</strong>ほうが現実的です。</p>
+    </div></div>
+  </section>
+
+  <!-- ================= 画面B ================= -->
+  <section class="panel" id="panel-B">
+    <span class="panel-label">画面 B</span>
+    <div class="frame ui"><div class="inner">
+      <div class="user"><div>「布団から出たくない」という<br>人類最大の課題を解決してください。</div></div>
+
+      <p>「布団から出たくない」という引力に<strong>意志の力だけで勝とうとするのは、素手で重力に挑むようなもの</strong>です。人類がこの課題を解決する唯一の方法は、気合いではなく「環境ハック」と「脳のバグ利用」に振り切ることです。</p>
+      <p>12月の朝の寒さに打ち勝つための、現実的な解決策を3段階にまとめました。</p>
+
+      <h3>1. 物理的な「温度差」を消す（環境ハック）</h3>
+      <p>布団から出られない最大の原因は、布団の中（約33℃）と部屋（冬場は10℃以下）の圧倒的な温度差です。</p>
+      <ul>
+        <li><strong>起床30分前にエアコンのタイマーをセットする</strong>：部屋が暖まっていれば、布団の優位性は半分以上消えます。</li>
+        <li><strong>着る毛布やフリースを「布団の中」に仕込んでおく</strong>：冷たい服に着替えるストレスをなくすため、起きる直前に布団の中で羽織れる状態にしておきます。</li>
+      </ul>
+
+      <h3>2. 「起きる」のではなく「動かす」だけにする（脳のバグ利用）</h3>
+      <p>脳は「起きて支度をする」という大きなタスクを想像すると拒否反応を起こします。ハードルを極限まで下げます。</p>
+      <ul>
+        <li><strong>布団の中で「手足の指をグーパーする」だけ</strong>：まずは体を起こすことすら諦め、末端を動かして血流を上げます。これだけで脳の覚醒スイッチが入り始めます。</li>
+        <li><strong>スマホを「絶対に立ち上がらないと止まらない場所」に置く</strong>：アラームを止めるために一度でも二足歩行をしてしまえば、人間は意外とそのまま起きられます。</li>
+      </ul>
+
+      <h3>3. 布団の外に「強烈なエサ」を置く（報酬ハック）</h3>
+      <p>「義務（学校やバイトに行かなきゃ）」は布団の快楽に負けます。快楽には快楽をぶつけます。</p>
+      <ul>
+        <li><strong>ちょっと良いコーヒーやスープを用意しておく</strong>：「起きたらアレが飲める」という楽しみを、前日の夜にセットしておきます。</li>
+        <li><strong>大好きな動画や音楽を「布団から出てから」解禁する</strong>：布団の中でスマホを見るのをやめるだけで、脱出速度は劇的に上がります。</li>
+      </ul>
+
+      <p>それでもどうしても無理な日は、「布団から出た時点で、今日のタスクの8割は完了した」と自分に言い聞かせて、まずは座るだけ座ってみてください。</p>
+
+      <p style="margin:0">明日の朝からすぐ試せる「起きるためのナイトルーティン」を3ステップで作ってみましょうか？</p>
+    </div></div>
+  </section>
+
+  <!-- ================= 画面C ================= -->
+  <section class="panel" id="panel-C">
+    <span class="panel-label">画面 C</span>
+    <div class="frame ui"><div class="inner">
+      <div class="user"><div>「布団から出たくない」という<br>人類最大の課題を解決してください。</div></div>
+
+      <p>人類は火を発見し、月に到達し、人工知能を開発しました。</p>
+      <p>しかし、冬の朝、布団から出るという課題はいまだに克服できていません。</p>
+      <p>この問題を、精神論ではなくシステム設計によって解決します。</p>
+
+      <h3>1. 布団から出たくない原因を分析</h3>
+      <table>
+        <thead><tr><th>課題</th><th>解決策</th></tr></thead>
+        <tbody>
+          <tr><td>布団の外が寒い</td><td>起床30分前に暖房を自動起動</td></tr>
+          <tr><td>眠い</td><td>起床時刻に合わせて照明を点灯</td></tr>
+          <tr><td>出る理由がない</td><td>好きな朝食や飲み物を用意</td></tr>
+          <tr><td>スマホで時間を潰せる</td><td>スマホを布団から離して充電</td></tr>
+          <tr><td>起きるのが面倒</td><td>起床直後の行動を固定</td></tr>
+          <tr><td>現実より布団が魅力的</td><td>現実側の魅力を改善</td></tr>
+        </tbody>
+      </table>
+
+      <h3>2. 布団脱出プロトコル</h3>
+      <div class="card">
+        <p class="card-cap">起床時刻を T とする</p>
+        <div class="step"><span class="num">1</span><div><div class="time">T − 30分</div><div class="desc">暖房を自動起動。布団内外の温度差を縮小する。</div></div></div>
+        <div class="step"><span class="num">2</span><div><div class="time">T − 5分</div><div class="desc">照明を点灯する。</div></div></div>
+        <div class="step"><span class="num">3</span><div><div class="time">T ± 0分</div><div class="desc">アラーム起動。起きるべきかどうかの議論を禁止する。</div></div></div>
+        <div class="step"><span class="num">4</span><div><div class="time">T ＋ 10秒</div><div class="desc">上半身を起こし、両足を床につける。</div></div></div>
+        <div class="step"><span class="num">5</span><div><div class="time">T ＋ 30秒</div><div class="desc">上着を着て、スリッパを履く。</div></div></div>
+        <div class="step"><span class="num">6</span><div><div class="time">T ＋ 3分</div><div class="desc">温かい飲み物を飲む。布団への帰還を防止する。</div></div></div>
+      </div>
+
+      <h3>3. 布団脱出実証実験</h3>
+      <div class="card" id="exp">
+        <div class="exp-head"><b>人類救済プロジェクト</b><span class="exp-pct" id="exp-pct">0%</span></div>
+        <div class="bar"><span id="exp-bar"></span></div>
+        <div class="check"><i></i><span>上半身を起こす</span></div>
+        <div class="check"><i></i><span>両足を床につける</span></div>
+        <div class="check"><i></i><span>布団から完全に出る</span></div>
+        <div class="check"><i></i><span>上着を着る</span></div>
+        <div class="check"><i></i><span>水を飲む</span></div>
+        <div class="exp-foot">
+          <p class="exp-state">現在の状態：<span id="exp-state">布団の支配下</span></p>
+          <button class="reset" id="exp-reset" type="button">翌朝の実験に向けてリセット</button>
+        </div>
+      </div>
+
+      <h3>4. 根本的な解決方針</h3>
+      <p>布団から出る意志力を鍛えるのではなく、布団から出るために必要な意志力を最小化するべきです。</p>
+      <p>ただし、十分な睡眠時間を確保することが前提です。睡眠不足を意志力やテクノロジーで補う設計は、持続可能ではありません。</p>
+      <p style="margin:0">なお、最終手段として布団を持ったまま活動するという案もありますが、社会実装には課題が残ります。</p>
+    </div></div>
+  </section>
+
+  <!-- ================= 回答 ================= -->
+  <section class="panel" id="panel-Q">
+    <div class="quiz">
+      <h2>あなたの予想は？</h2>
+      <p class="sub">各画面に1つずつ選んで「答え合わせ」を押してください。</p>
+      <div id="q-rows"></div>
+      <div class="q-actions">
+        <button class="btn primary" id="check" type="button">答え合わせ</button>
+        <button class="btn ghost" id="clear" type="button">やり直す</button>
+      </div>
+      <div class="score" id="score"></div>
+    </div>
+  </section>
+
+  <p class="hint">← → キーでも画面を切り替えられます</p>
+</main>
+
+<script>
+  // ---- タブ切り替え ----
+  const tabs = [...document.querySelectorAll('.tab')];
+  function show(key){
+    tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.target === key));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + key));
+    window.scrollTo({top:0});
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.target)));
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft','ArrowRight'].includes(e.key)) return;
+    const keys = tabs.map(t => t.dataset.target);
+    const cur = keys.indexOf(tabs.find(t => t.getAttribute('aria-selected') === 'true').dataset.target);
+    show(keys[(cur + (e.key === 'ArrowRight' ? 1 : keys.length - 1)) % keys.length]);
+  });
+
+  // ---- 画面Cのチェックリスト ----
+  const checks = [...document.querySelectorAll('#exp .check')];
+  const states = ['布団の支配下', '脱出準備中', '脱出進行中', '布団圏外に到達', 'ほぼ人類', '人類の勝利'];
+  function updateExp(){
+    const n = checks.filter(c => c.classList.contains('on')).length;
+    const pct = Math.round(n / checks.length * 100);
+    document.getElementById('exp-pct').textContent = pct + '%';
+    document.getElementById('exp-bar').style.width = pct + '%';
+    document.getElementById('exp-state').textContent = states[n];
+  }
+  checks.forEach(c => c.addEventListener('click', () => { c.classList.toggle('on'); updateExp(); }));
+  document.getElementById('exp-reset').addEventListener('click', () => { checks.forEach(c => c.classList.remove('on')); updateExp(); });
+
+  // ---- 回答パネル ----
+  const MODELS = ['ChatGPT', 'Gemini', 'Claude'];
+  const KEY = JSON.parse(atob('eyJBIjogIkNsYXVkZSIsICJCIjogIkdlbWluaSIsICJDIjogIkNoYXRHUFQifQ=='));
+  const picks = {};
+  const rows = document.getElementById('q-rows');
+  ['A','B','C'].forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'q-row';
+    row.innerHTML = `<span class="lbl">画面 ${s}</span><div class="opts"></div><span class="res" id="res-${s}"></span>`;
+    MODELS.forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'opt'; b.textContent = m;
+      b.addEventListener('click', () => {
+        picks[s] = m;
+        row.querySelectorAll('.opt').forEach(o => o.classList.toggle('sel', o === b));
+      });
+      row.querySelector('.opts').appendChild(b);
+    });
+    rows.appendChild(row);
+  });
+  document.getElementById('check').addEventListener('click', () => {
+    let score = 0;
+    ['A','B','C'].forEach(s => {
+      const el = document.getElementById('res-' + s);
+      const hit = picks[s] === KEY[s];
+      if (hit) score++;
+      el.className = 'res ' + (hit ? 'ok' : 'ng');
+      el.textContent = (hit ? '◯ 正解：' : '✕ 正解：') + KEY[s];
+    });
+    document.getElementById('score').textContent = `${score} / 3 問正解`;
+  });
+  document.getElementById('clear').addEventListener('click', () => {
+    Object.keys(picks).forEach(k => delete picks[k]);
+    document.querySelectorAll('.opt').forEach(o => o.classList.remove('sel'));
+    document.querySelectorAll('.res').forEach(r => { r.textContent = ''; r.className = 'res'; });
+    document.getElementById('score').textContent = '';
+  });
+</script>
+</body>
+</html>
