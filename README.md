@@ -11,6 +11,8 @@
 | `session-01/index.html` | 第1回のスライド本文、図解、操作画面 |
 | `session-01/styles.css` | 第1回の16:9表示、スマホ表示、印刷スタイル |
 | `session-01/script.js` | 第1回のページ移動、用途切り替え、費用対効果の試算 |
+| `session-02/fact-check/index.html` | 第2回のアクティビティ「Fact Check Challenge」（模擬チャット→評価→答え合わせ→振り返り）。1ファイルで完結 |
+| `session-02/fact-check/assets/` | （任意）Fact Check Challengeのチャットに表示する写真。公開してよい画像だけを置き、`index.html` の `PHOTOS` に登録すると、イラストの代わりに表示され「画像出典」も出る |
 | `.nojekyll` | GitHub PagesでJekyllの処理をスキップする空ファイル |
 | `AGENTS.md` | Codexで編集するときのデザイン原則と実装ルール |
 

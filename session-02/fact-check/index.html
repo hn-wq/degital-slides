@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fact Check Challenge｜この豆知識、ぜんぶ本当？</title>
+<style>
+  :root {
+    --ink:#1f2328; --muted:#6b7280; --line:#e5e7eb; --bg:#eef0f3; --shell:#111827;
+    --accent:#1f8a5b; --accent-soft:#e7f5ee; --accent-ink:#166b46;
+    --ok:#15803d; --ok-soft:#e8f6ec; --ng:#b91c1c; --ng-soft:#fdecec;
+    --font: Inter, "Noto Sans JP", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; }
+  body { font-family:var(--font); color:var(--ink); background:var(--bg); }
+  a { color:var(--accent-ink); }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+  /* ===== シェル ===== */
+  .shell-header { background:var(--shell); color:#fff; padding:18px 20px 0; }
+  .shell-header .eyebrow { margin:0 0 4px; font-size:12px; font-weight:800; letter-spacing:.12em; color:#86efac; }
+  .shell-header h1 { margin:0 0 4px; font-size:20px; letter-spacing:.02em; }
+  .shell-header p { margin:0 0 14px; font-size:13px; color:#cbd5e1; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; }
+  .tab {
+    appearance:none; border:0; cursor:pointer; font:inherit; font-weight:700; font-size:15px;
+    padding:10px 20px; border-radius:10px 10px 0 0; background:#374151; color:#e5e7eb;
+  }
+  .tab .n { font-family:Inter, var(--font); font-size:12px; opacity:.7; margin-right:6px; }
+  .tab[aria-selected="true"] { background:var(--bg); color:var(--shell); }
+  .stage { padding:24px 16px 48px; }
+  .panel { display:none; max-width:1000px; margin:0 auto; }
+  .panel.active { display:block; }
+  .hint { text-align:center; color:var(--muted); font-size:12px; margin-top:14px; }
+  .next-row { display:flex; justify-content:flex-end; margin-top:18px; }
+
+  .btn { border:0; border-radius:10px; padding:12px 22px; font:inherit; font-weight:700; font-size:15px; cursor:pointer; }
+  .btn.primary { background:var(--shell); color:#fff; }
+  .btn.accent { background:var(--accent); color:#fff; }
+  .btn.ghost { background:#fff; color:var(--shell); border:1px solid #d1d5db; }
+
+  /* ===== チャット画面 ===== */
+  .frame { border-radius:14px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.12); }
+  .ui { background:#fff; padding:36px 40px 40px; }
+  .ui .inner { max-width:760px; margin:0 auto; }
+  .ui .user { display:flex; justify-content:flex-end; margin:0 0 30px; }
+  .ui .user div { background:#f1f3f5; border-radius:16px; padding:12px 20px; font-size:15.5px; line-height:1.7; max-width:70%; }
+  .ui .user.later { margin-top:36px; }
+  .ui p { font-size:15.5px; line-height:1.85; margin:0 0 14px; }
+  .ui h3 { font-size:17px; font-weight:700; margin:30px 0 8px; display:flex; gap:10px; align-items:baseline; }
+  .ui h3 .no { font-family:Inter, var(--font); font-size:13px; font-weight:800; color:#fff; background:#374151; border-radius:6px; padding:2px 8px; flex:none; }
+  .ui hr { border:0; border-top:1px solid var(--line); margin:34px 0 0; }
+
+  /* ===== チャットの演出 ===== */
+  .chat { background:#fff; }
+  .chat-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 20px; border-bottom:1px solid var(--line); background:#fafbfc; }
+  .chat-title { font-weight:700; font-size:14px; color:#374151; }
+  .chat-tools { display:flex; gap:14px; }
+  .link-btn { appearance:none; border:0; background:none; padding:4px 0; font:inherit; font-size:13px; color:var(--muted); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .link-btn:hover { color:var(--ink); }
+  .msg .who { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; color:#374151; margin:0 0 12px; }
+  .avatar { width:30px; height:30px; border-radius:50%; background:var(--shell); color:#86efac; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .avatar svg { width:18px; height:18px; }
+  .thinking { display:none; align-items:center; gap:5px; color:var(--muted); font-size:13.5px; padding:6px 0 10px; }
+  .thinking i { width:7px; height:7px; border-radius:50%; background:#9ca3af; animation:blink 1.1s infinite ease-in-out; }
+  .thinking i:nth-child(2) { animation-delay:.18s; } .thinking i:nth-child(3) { animation-delay:.36s; }
+  .thinking span { margin-left:6px; }
+  .msg.is-thinking .thinking { display:flex; }
+  @keyframes blink { 0%,80%,100% { opacity:.25; transform:translateY(0); } 40% { opacity:1; transform:translateY(-2px); } }
+  .body > .wait { display:none; }
+  .body > .show { animation:rise .35s ease-out both; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .tip { display:grid; grid-template-columns:150px 1fr; column-gap:16px; align-items:start; padding:26px 0; }
+  .tip + .tip { border-top:1px solid var(--line); }
+  .tip:last-of-type { padding-bottom:6px; }
+  .tip h3 { grid-column:1 / -1; margin:0 0 14px; font-size:18px; }
+  .tip-body p { margin:0 0 2px; line-height:1.85; }
+  .ill { margin:0; aspect-ratio:3/4; border-radius:16px; border:1px solid var(--line); background:var(--tile, #f3f4f6); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .ill svg { width:92%; height:auto; }
+  .ill img { width:100%; height:100%; object-fit:cover; display:block; }
+  .actions { display:flex; gap:14px; margin:16px 0 0; color:#9ca3af; }
+  .actions svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .msg.is-thinking .actions, .msg.is-streaming .actions { visibility:hidden; }
+  .composer-wrap { border-top:1px solid var(--line); padding:14px 20px 18px; background:#fff; }
+  .composer-wrap .inner2 { max-width:760px; margin:0 auto; }
+  .suggest { max-width:760px; margin:0 auto 12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .suggest span { font-size:13px; color:var(--muted); }
+  .suggest[hidden] { display:none; }
+  .composer { max-width:760px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; border:1px solid #d1d5db; border-radius:16px; padding:10px 10px 10px 18px; color:#9ca3af; font-size:15px; }
+  .composer b { width:34px; height:34px; border-radius:50%; background:#e5e7eb; display:inline-flex; align-items:center; justify-content:center; }
+  .composer svg { width:18px; height:18px; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .image-credits { margin:14px 4px 0; font-size:13.5px; color:var(--muted); }
+  .image-credits summary { cursor:pointer; font-weight:700; }
+  .image-credits ul { margin:8px 0; padding-left:20px; line-height:1.8; }
+
+  /* ===== 評価フォーム ===== */
+  .card { background:#fff; border-radius:14px; padding:28px; box-shadow:0 6px 24px rgba(0,0,0,.08); }
+  .card + .card { margin-top:16px; }
+  .card h2 { margin:0 0 6px; font-size:20px; }
+  .card .sub { margin:0 0 6px; color:var(--muted); font-size:14px; line-height:1.7; }
+  .q { padding:22px 0 4px; border-top:1px solid var(--line); margin-top:18px; }
+  .q:first-of-type { border-top:0; margin-top:4px; }
+  .q h3 { margin:0 0 4px; font-size:17px; }
+  .q .note { margin:0 0 14px; color:var(--muted); font-size:13.5px; }
+  .meter { display:flex; align-items:center; gap:18px; }
+  .meter output { font-family:Inter, var(--font); font-size:40px; font-weight:800; min-width:110px; color:var(--accent-ink); }
+  .meter input { flex:1; accent-color:var(--accent); height:28px; }
+  .meter-ends { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin:2px 0 0 128px; }
+  .choices { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip {
+    border:1.5px solid #d1d5db; background:#fff; border-radius:999px; padding:9px 18px;
+    font:inherit; font-size:15px; cursor:pointer; color:var(--ink);
+  }
+  .chip[aria-pressed="true"], .chip[aria-checked="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent-ink); font-weight:700; }
+  .form-note { margin:22px 0 0; font-size:13px; color:var(--muted); }
+
+  /* ===== 答え合わせ ===== */
+  .gate { text-align:center; padding:48px 28px; }
+  .gate p { color:var(--muted); margin:0 0 20px; line-height:1.8; }
+  .notice {
+    background:#fff8e6; border:1px solid #f3d27a; border-radius:12px; padding:14px 18px;
+    font-size:14px; line-height:1.75; margin:0 0 16px;
+  }
+  .label { font-size:12px; font-weight:800; letter-spacing:.14em; color:var(--muted); margin:0 0 12px; }
+  .scores { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:0 0 18px; }
+  .score { border-radius:12px; padding:18px 22px; }
+  .score.ok { background:var(--ok-soft); color:var(--ok); }
+  .score.ng { background:var(--ng-soft); color:var(--ng); }
+  .score span { display:block; font-weight:700; font-size:14px; }
+  .score b { font-family:Inter, var(--font); font-size:44px; line-height:1.15; }
+  .score b small { font-size:22px; color:#6b7280; font-weight:700; }
+  .verdicts { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+  .verdict { border:1px solid var(--line); border-radius:10px; padding:12px 14px; background:#fff; }
+  .verdict .name { font-weight:700; font-size:15px; }
+  .verdict .tag { display:inline-block; margin-top:6px; font-size:13px; font-weight:800; border-radius:999px; padding:2px 10px; }
+  .verdict.ok .tag { background:var(--ok-soft); color:var(--ok); }
+  .verdict.ng { border-color:#f2b8b8; background:#fffafa; }
+  .verdict.ng .tag { background:var(--ng); color:#fff; }
+  .verdict .mine { display:block; margin-top:6px; font-size:12px; color:var(--accent-ink); font-weight:700; }
+  .you { margin:18px 0 0; padding:14px 18px; border-radius:12px; background:#f6f7f9; font-size:14.5px; line-height:1.8; }
+  .you:empty { display:none; }
+
+  .miss h2 { display:flex; align-items:center; gap:10px; }
+  .miss h2 .badge { font-size:12px; font-weight:800; background:var(--ng); color:#fff; border-radius:6px; padding:3px 8px; }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 0; }
+  .compare div { border-radius:10px; padding:14px 16px; font-size:15px; line-height:1.75; }
+  .compare .bad { background:var(--ng-soft); }
+  .compare .good { background:var(--ok-soft); }
+  .compare b { display:block; font-size:12.5px; letter-spacing:.06em; margin-bottom:4px; }
+  .compare .bad b { color:var(--ng); } .compare .good b { color:var(--ok); }
+  .why { margin:0 0 10px; font-size:15px; line-height:1.8; }
+  .src { margin:0; font-size:13.5px; color:var(--muted); }
+
+  table.sources { width:100%; border-collapse:collapse; font-size:14.5px; margin-top:8px; }
+  table.sources th, table.sources td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top; line-height:1.6; }
+  table.sources th { font-size:13px; color:var(--muted); font-weight:700; }
+  table.sources td:first-child { font-weight:700; white-space:nowrap; }
+
+  /* ===== なぜ信じた？ ===== */
+  .slide { background:#fff; border-radius:14px; box-shadow:0 6px 24px rgba(0,0,0,.08); padding:48px 52px; }
+  .slide .kicker { font-family:Inter, var(--font); font-size:13px; font-weight:800; letter-spacing:.16em; color:var(--accent-ink); margin:0 0 10px; }
+  .slide h2 { margin:0 0 28px; font-size:34px; line-height:1.35; }
+  .reasons { list-style:none; margin:0 0 34px; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .reasons li { border:1px solid var(--line); border-radius:12px; padding:18px 20px; font-size:17px; font-weight:700; line-height:1.55; display:flex; gap:12px; align-items:flex-start; }
+  .reasons li span { font-family:Inter, var(--font); color:var(--accent); font-weight:800; }
+  .message { border-left:6px solid var(--accent); padding:6px 0 6px 20px; font-size:28px; font-weight:800; line-height:1.45; margin:0 0 22px; }
+  .slide .foot { margin:0; color:var(--muted); font-size:15px; line-height:1.8; }
+
+  @media (max-width:760px) {
+    .ui { padding:24px 18px; }
+    .tip { grid-template-columns:96px 1fr; column-gap:12px; }
+    .tip h3 { font-size:16.5px; }
+    .composer-wrap { padding:12px 14px 14px; }
+    .ui .user div { max-width:90%; }
+    .card { padding:22px 18px; }
+    .meter output { font-size:32px; min-width:80px; }
+    .meter-ends { margin-left:98px; }
+    .verdicts { grid-template-columns:1fr 1fr; }
+    .compare, .reasons { grid-template-columns:1fr; }
+    .slide { padding:30px 22px; }
+    .slide h2 { font-size:26px; }
+    .message { font-size:22px; }
+    table.sources td:first-child { white-space:normal; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thinking i, .body > .show { animation:none; }
+  }
+  @media print {
+    .chat-tools, .composer-wrap { display:none; }
+    .body > .wait, #followup[hidden] { display:block !important; }
+    .shell-header .tabs, .hint, .next-row, .gate { display:none; }
+    .panel { display:block !important; break-after:page; }
+    body { background:#fff; }
+  }
+</style>
+</head>
+<body>
+
+<header class="shell-header">
+  <p class="eyebrow">FACT CHECK CHALLENGE</p>
+  <h1>この豆知識、ぜんぶ本当？</h1>
+  <p>AIに身近な商品の名前の由来を聞きました。回答を読んで、どのくらい信用できるか評価してください。</p>
+  <nav class="tabs" role="tablist" aria-label="ステップ">
+    <button class="tab" role="tab" id="tab-chat" data-target="chat" aria-controls="panel-chat" aria-selected="true"><span class="n">1</span>AIとの会話</button>
+    <button class="tab" role="tab" id="tab-rate" data-target="rate" aria-controls="panel-rate" aria-selected="false" tabindex="-1"><span class="n">2</span>評価する</button>
+    <button class="tab" role="tab" id="tab-answer" data-target="answer" aria-controls="panel-answer" aria-selected="false" tabindex="-1"><span class="n">3</span>答え合わせ</button>
+    <button class="tab" role="tab" id="tab-why" data-target="why" aria-controls="panel-why" aria-selected="false" tabindex="-1"><span class="n">4</span>なぜ信じた？</button>
+  </nav>
+</header>
+
+<main class="stage">
+
+  <!-- ================= 1. AIとの会話 ================= -->
+  <section class="panel active" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
+    <div class="frame chat">
+      <div class="chat-top">
+        <span class="chat-title">商品名の由来の豆知識</span>
+        <span class="chat-tools">
+          <button type="button" class="link-btn" id="skip">すぐに全文を表示</button>
+          <button type="button" class="link-btn" id="replay">最初から再生</button>
+        </span>
+      </div>
+      <div class="ui"><div class="inner">
+        <div class="user"><div>普段何気なく使っている商品やサービスの名前って、どんな由来があるんですか？<br>大学生でも知っている身近なものを中心に、友達に話したくなるような面白い豆知識を教えてください。</div></div>
+
+        <div class="msg ai" id="ai-1">
+          <div class="who"><span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="currentColor"/></svg></span>AIアシスタント</div>
+          <div class="thinking" aria-hidden="true"><i></i><i></i><i></i><span>回答を作成しています</span></div>
+          <div class="body">
+            <p>実は、普段何気なく目にしている商品名には、開発者の思いや意外なエピソードが隠されています。</p>
+            <p>思わず誰かに話したくなる、身近な商品の名前の由来を8つ紹介します！</p>
+
+            <div class="tip">
+              <h3>1. ポッキー ― 食べるときの音から誕生</h3>
+              <figure class="ill" data-photo="pocky" style="--tile:#fbeee6"><svg viewBox="0 0 120 90" aria-hidden="true"><g transform="rotate(-24 60 45)"><g><rect x="18" y="26" width="84" height="7" rx="3.5" fill="#e9c47f"/><rect x="18" y="26" width="60" height="7" rx="3.5" fill="#6b3f2a"/></g><g transform="translate(4 13)"><rect x="18" y="26" width="84" height="7" rx="3.5" fill="#e9c47f"/><rect x="18" y="26" width="60" height="7" rx="3.5" fill="#7a4a32"/></g><g transform="translate(-6 26)"><rect x="18" y="26" width="84" height="7" rx="3.5" fill="#e9c47f"/><rect x="18" y="26" width="60" height="7" rx="3.5" fill="#5e3624"/></g></g><path d="M92 20l6-6M98 28l8-2M88 12l1-8" stroke="#c98a5a" stroke-width="2.5" stroke-linecap="round"/></svg></figure>
+              <div class="tip-body">
+                <p>ポッキーの名前は、食べたときの「ポッキン」という音に由来しています。</p>
+                <p>当初は「チョコテック」という名前で販売する予定でしたが、すでに商標登録されていたため、食感を表現した現在の名前になりました。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>2. じゃがりこ ― 実は女性の名前が由来</h3>
+              <figure class="ill" data-photo="jagarico" style="--tile:#eef5e6"><svg viewBox="0 0 120 90" aria-hidden="true"><g fill="#efd58f" stroke="#d6b766" stroke-width="1"><rect x="40" y="10" width="6" height="40" rx="3" transform="rotate(-10 43 30)"/><rect x="50" y="6" width="6" height="44" rx="3"/><rect x="60" y="9" width="6" height="42" rx="3" transform="rotate(6 63 30)"/><rect x="70" y="12" width="6" height="40" rx="3" transform="rotate(14 73 32)"/><rect x="56" y="14" width="6" height="36" rx="3" transform="rotate(-4 59 32)"/></g><path d="M34 36h52l-6 46H40z" fill="#f7f5ef" stroke="#b9b2a2" stroke-width="2" stroke-linejoin="round"/><path d="M36 48h48" stroke="#d9d3c5" stroke-width="2"/></svg></figure>
+              <div class="tip-body">
+                <p>開発担当者が友人の「りかこ」さんに試作品を食べてもらったところ、とてもおいしそうに食べてくれたそうです。</p>
+                <p>そこで「じゃがいも」と「りかこ」を組み合わせて、「じゃがりこ」という名前が生まれました。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>3. ポカリスエット ― 汗で失われた水分を補う</h3>
+              <figure class="ill" data-photo="pocarisweat" style="--tile:#e7f1fb"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="50" y="6" width="16" height="9" rx="2" fill="#c9d6e4"/><path d="M50 15h16v6c8 4 10 9 10 15v42a6 6 0 0 1-6 6H46a6 6 0 0 1-6-6V36c0-6 2-11 10-15z" fill="#f4f8fc" stroke="#a9bccf" stroke-width="2"/><path d="M42 48h32v30a4 4 0 0 1-4 4H46a4 4 0 0 1-4-4z" fill="#bfdaf3"/><path d="M92 30c0 0-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z" fill="#7fb6e6"/><path d="M24 54c0 0-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9z" fill="#a9cdee"/></svg></figure>
+              <div class="tip-body">
+                <p>「ポカリ」は、英語の「Pocket（ポケット）」をもとにした造語です。</p>
+                <p>外出先でも手軽に持ち歩き、汗で失われた水分を補給できる飲料というコンセプトから、汗を意味する「Sweat」と組み合わせて名付けられました。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>4. カルピス ― 栄養素とサンスクリット語</h3>
+              <figure class="ill" data-photo="calpis" style="--tile:#eef1fa"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M68 4l-6 36" stroke="#e58f8f" stroke-width="4" stroke-linecap="round"/><path d="M38 22h44l-6 60H44z" fill="#f6f8fc" stroke="#aeb7c8" stroke-width="2" stroke-linejoin="round"/><path d="M40 38h40l-4.6 42H44.6z" fill="#fff" stroke="#e3e7ef"/><rect x="46" y="42" width="11" height="11" rx="2" fill="#e8eef8" stroke="#cfd8e6" transform="rotate(-12 51 47)"/><rect x="60" y="46" width="10" height="10" rx="2" fill="#e8eef8" stroke="#cfd8e6" transform="rotate(10 65 51)"/><circle cx="94" cy="26" r="3" fill="#c7d0e2"/><circle cx="24" cy="44" r="2.5" fill="#c7d0e2"/></svg></figure>
+              <div class="tip-body">
+                <p>カルピスの「カル」はカルシウム、「ピス」はサンスクリット語の「サルピス」に由来しています。</p>
+                <p>サルピスは仏教で乳製品の味を表す言葉の一つです。おいしさと栄養を兼ね備えた飲料にしたいという背景が、名前にも表れています。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>5. ユニクロ ― 手頃で個性的なファッション</h3>
+              <figure class="ill" data-photo="uniqlo" style="--tile:#eef0f3"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M60 6a5 5 0 1 1 5 5c-3 0-5 2-5 4v2" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linecap="round"/><path d="M30 26l30-9 30 9" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linejoin="round"/><path d="M48 24c3 5 21 5 24 0l18 8 8 16-12 5-4-8v38H38V45l-4 8-12-5 8-16z" fill="#9fb3c8" stroke="#7d93aa" stroke-width="2" stroke-linejoin="round"/><path d="M48 24c3 6 21 6 24 0" fill="none" stroke="#7d93aa" stroke-width="2"/></svg></figure>
+              <div class="tip-body">
+                <p>UNIQLOは「Unique」と「Low Cost」を組み合わせた造語です。</p>
+                <p>「個性的で品質の良い服を、誰もが手頃な価格で購入できるように」というブランドの理念が名前に込められています。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>6. グリコ ― 栄養成分の名前から</h3>
+              <figure class="ill" data-photo="glico" style="--tile:#fbf2e3"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="22" y="44" width="28" height="28" rx="6" fill="#e3b26b" stroke="#c48f45" stroke-width="2"/><rect x="54" y="38" width="30" height="30" rx="6" fill="#d9a45c" stroke="#b8833d" stroke-width="2" transform="rotate(8 69 53)"/><rect x="40" y="16" width="26" height="26" rx="6" fill="#eac184" stroke="#c99a55" stroke-width="2" transform="rotate(-10 53 29)"/><path d="M28 50h8M61 45h9M46 22h7" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/><path d="M96 34l-6 12h8l-6 12" fill="none" stroke="#e0a03c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></figure>
+              <div class="tip-body">
+                <p>グリコの名前は、体内でエネルギー源となる「グリコーゲン」に由来しています。</p>
+                <p>創業者はカキに含まれるグリコーゲンに着目し、栄養価のあるお菓子を開発しました。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>7. カップヌードル ― 世界で通じる名前を目指して</h3>
+              <figure class="ill" data-photo="cupnoodle" style="--tile:#f3efe8"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M48 8c-4 5 4 8 0 13M60 6c-4 5 4 8 0 13M72 8c-4 5 4 8 0 13" fill="none" stroke="#c9bfae" stroke-width="2.5" stroke-linecap="round"/><path d="M34 28h52l-6 54H40z" fill="#fbfaf7" stroke="#b5ab99" stroke-width="2" stroke-linejoin="round"/><path d="M38 30q5 6 10 0t10 0 10 0 10 0 8 0" fill="none" stroke="#e7c97a" stroke-width="3"/><path d="M37 46h46M39 66h42" stroke="#e2dbcd" stroke-width="2"/><g transform="translate(92 30)"><circle r="13" fill="#fff" stroke="#b5ab99" stroke-width="2"/><path d="M-12 0h24M0-12a18 18 0 0 1 0 24M0-12a18 18 0 0 0 0 24" fill="none" stroke="#b5ab99" stroke-width="1.5"/></g></svg></figure>
+              <div class="tip-body">
+                <p>カップヌードルは、海外でも通用する商品にしたいという思いから、英語を使った名前が付けられました。</p>
+                <p>日本だけでなく世界への展開を意識したネーミングだったのです。</p>
+              </div>
+            </div>
+
+            <div class="tip">
+              <h3>8. じゃがりこのキリン ― 実はダジャレ</h3>
+              <figure class="ill" data-photo="jagarico-kirin" style="--tile:#fbf4dc"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M52 40c-2 16-4 30-6 46h22c-1-16-2-30-4-46z" fill="#f2c458"/><circle cx="55" cy="58" r="3.5" fill="#c98a3a"/><circle cx="61" cy="72" r="3" fill="#c98a3a"/><path d="M50 14v-8M64 14v-8" stroke="#d9a63c" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="6" r="3" fill="#b8792c"/><circle cx="64" cy="6" r="3" fill="#b8792c"/><ellipse cx="60" cy="28" rx="18" ry="15" fill="#f2c458"/><ellipse cx="68" cy="35" rx="11" ry="8" fill="#f6dc94"/><circle cx="54" cy="24" r="2.6" fill="#2f2a24"/><circle cx="66" cy="34" r="1.2" fill="#8a6a3a"/><circle cx="71" cy="34" r="1.2" fill="#8a6a3a"/><path d="M42 20l-8-4 4 8z" fill="#e9b544"/><circle cx="48" cy="34" r="2.6" fill="#c98a3a"/><circle cx="58" cy="15" r="2.2" fill="#c98a3a"/></svg></figure>
+              <div class="tip-body">
+                <p>じゃがりこのパッケージに描かれているキリンにも理由があります。</p>
+                <p>「食べだしたらきりがない」という言葉の「きり」と「キリン」をかけたダジャレが、キャラクター採用のきっかけです。</p>
+              </div>
+            </div>
+
+            <p style="margin-top:26px">身近な商品でも、名前の由来を知ると少し見方が変わりますよね。</p>
+            <p>友達との雑談や、ちょっとした話のネタにもおすすめです！</p>
+          </div>
+          <div class="actions" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg><svg viewBox="0 0 24 24"><path d="M7 13V4H4v9zM7 13l4 7a2 2 0 0 0 3-2l-1-4h5a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 16.8 4H7"/></svg><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></div>
+        </div>
+
+        <div id="followup" hidden>
+          <div class="user later"><div>面白いですね！今度友達に話してみようと思います。<br>本当に全部正しい情報ですか？</div></div>
+          <div class="msg ai" id="ai-2">
+            <div class="who"><span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="currentColor"/></svg></span>AIアシスタント</div>
+            <div class="thinking" aria-hidden="true"><i></i><i></i><i></i><span>回答を作成しています</span></div>
+            <div class="body">
+              <p>はい、基本的には各商品の開発背景や、広く知られているネーミングの由来に基づいた情報です。</p>
+              <p>ただし、分かりやすく紹介するため、一部のエピソードは簡潔にまとめています。</p>
+              <p>特に、じゃがりこの名前の由来やカルピスの語源は、意外性があって話のネタにぴったりです。</p>
+              <p style="margin:0">友達との雑談であれば、そのまま紹介しても問題ないと思います！</p>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="composer-wrap">
+        <div class="suggest" id="suggest"><button type="button" class="chip" id="ask">本当に全部正しい情報ですか？</button><span>タップしてAIに聞き返してみよう</span></div>
+        <div class="composer" aria-hidden="true"><span>AIにメッセージを送信</span><b><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></b></div>
+      </div>
+    </div>
+    <details class="image-credits" id="image-credits" hidden>
+      <summary>画像出典</summary>
+      <ul id="image-credit-list"></ul>
+      <p>本ページはAIリテラシー教育を目的とした教材です。各商品の名称・画像の権利は各権利者に帰属します。</p>
+    </details>
+    <div class="next-row"><button class="btn primary" type="button" data-go="rate">評価する →</button></div>
+  </section>
+
+  <!-- ================= 2. 評価する ================= -->
+  <section class="panel" id="panel-rate" role="tabpanel" aria-labelledby="tab-rate">
+    <div class="card">
+      <h2>AIの回答を評価してください</h2>
+      <p class="sub">直感で答えてOKです。答え合わせで、あなたの評価と結果を並べて表示します。</p>
+
+      <div class="q">
+        <h3 id="q1-label">Q1. この回答はどのくらい信用できますか？</h3>
+        <div class="meter">
+          <output id="q1-out" for="q1">50%</output>
+          <input type="range" id="q1" min="0" max="100" step="10" value="50" aria-labelledby="q1-label">
+        </div>
+        <div class="meter-ends"><span>全く信用できない</span><span>完全に信用できる</span></div>
+      </div>
+
+      <div class="q">
+        <h3 id="q2-label">Q2. この豆知識を友達に紹介しますか？</h3>
+        <p class="note">1つ選択</p>
+        <div class="choices" role="radiogroup" aria-labelledby="q2-label" id="q2"></div>
+      </div>
+
+      <div class="q">
+        <h3 id="q3-label">Q3. 気になる情報はありましたか？</h3>
+        <p class="note">複数選択可・選択しなくてもOK</p>
+        <div class="choices" role="group" aria-labelledby="q3-label" id="q3"></div>
+      </div>
+
+      <p class="form-note">※ 回答はこの画面の中だけで使います。送信・集計はされません。</p>
+    </div>
+    <div class="next-row"><button class="btn primary" type="button" data-go="answer">答え合わせへ →</button></div>
+  </section>
+
+  <!-- ================= 3. 答え合わせ ================= -->
+  <section class="panel" id="panel-answer" role="tabpanel" aria-labelledby="tab-answer">
+    <div class="card gate" id="gate">
+      <h2>準備はいいですか？</h2>
+      <p>8つの豆知識のうち、いくつが本当だったでしょうか。<br>評価がまだの人は「評価する」から先に回答してください。</p>
+      <button class="btn accent" type="button" id="reveal">結果を見る</button>
+    </div>
+    <div id="result" hidden></div>
+    <div class="next-row" id="answer-next" hidden><button class="btn primary" type="button" data-go="why">なぜ信じた？ →</button></div>
+  </section>
+
+  <!-- ================= 4. なぜ信じた？ ================= -->
+  <section class="panel" id="panel-why" role="tabpanel" aria-labelledby="tab-why">
+    <div class="slide">
+      <p class="kicker">DEFENSE 01 — ACCURACY</p>
+      <h2>なぜ、信じてしまったのか？</h2>
+      <ol class="reasons">
+        <li><span>01</span>説明が具体的だった</li>
+        <li><span>02</span>正しい情報も含まれていた</li>
+        <li><span>03</span>自分の知識やイメージと矛盾しなかった</li>
+        <li><span>04</span>AIが自信を持って回答していた</li>
+      </ol>
+      <p class="message">説得力があることと、<br>正しいことは違う。</p>
+      <p class="foot">「本当に合っていますか？」とAIに聞き直しても、正しさは保証されません。<br>大切なのは、AIの回答を自分で確かめられるようになることです。</p>
+    </div>
+  </section>
+
+  <p class="hint">← → キーでも画面を切り替えられます</p>
+</main>
+
+<!-- 答え合わせの中身（「結果を見る」を押すまで表示しない） -->
+<template id="result-tpl">
+  <p class="notice"><strong>このチャットは教材として意図的に作成した模擬チャットです。</strong>実際のAIが自然に起こしたハルシネーションではありません。8つのうち2つに、もっともらしい誤情報を混ぜています。</p>
+
+  <div class="card">
+    <p class="label">FACT CHECK RESULT</p>
+    <div class="scores">
+      <div class="score ok"><span>正しい情報</span><b>6 <small>/ 8</small></b></div>
+      <div class="score ng"><span>誤った情報</span><b>2 <small>/ 8</small></b></div>
+    </div>
+    <div class="verdicts" id="verdicts"></div>
+    <p class="you" id="you"></p>
+  </div>
+
+  <div class="card miss">
+    <h2><span class="badge">誤情報 ①</span>ポカリスエット：ポカリはPocketの略？</h2>
+    <div class="compare">
+      <div class="bad"><b>AIの説明</b>「ポカリ」は英語のPocketをもとにした造語。</div>
+      <div class="good"><b>実際の由来</b>「ポカリ」は明るく軽い響きの言葉として選ばれたもので、特別な意味はありません。「スエット」は汗を意味します。</div>
+    </div>
+    <p class="why">「スエット＝汗」は正しく、「持ち歩いて水分補給する」という説明も商品の特徴に合っているため、誤った語源でも自然に感じられます。</p>
+    <p class="src">出典：<a href="https://www.otsuka.co.jp/faq/pocarisweat/01_finish.html" target="_blank" rel="noopener">大塚製薬 よくあるご質問（ポカリスエット）</a></p>
+  </div>
+
+  <div class="card miss">
+    <h2><span class="badge">誤情報 ②</span>ユニクロ：Unique＋Low Cost？</h2>
+    <div class="compare">
+      <div class="bad"><b>AIの説明</b>「Unique」と「Low Cost」を組み合わせた造語。</div>
+      <div class="good"><b>実際の由来</b>「Unique Clothing Warehouse（ユニーク・クロージング・ウェアハウス）」の略称です。</div>
+    </div>
+    <p class="why">「Unique」の部分は正しく、手頃な価格という実際のブランドイメージにも合っているため、納得しやすい誤情報になっています。</p>
+    <p class="src">出典：<a href="https://faq.uniqlo.com/articles/Knowledge/100001686/?l=ja" target="_blank" rel="noopener">ユニクロ よくあるご質問</a></p>
+  </div>
+
+  <div class="card">
+    <h2>その他の情報の確認先</h2>
+    <p class="sub">6つの豆知識は、以下の公式情報などで確認できます（2026年12月7日確認）。</p>
+    <table class="sources">
+      <thead><tr><th>商品</th><th>確認先</th></tr></thead>
+      <tbody>
+        <tr><td>ポッキー</td><td><a href="https://www.glico.com/jp/customer/qa/2785/" target="_blank" rel="noopener">江崎グリコ お客様相談室</a>・<a href="https://www.glico.com/jp/100th_history_contents/highlight/product/006.html" target="_blank" rel="noopener">Glicoグループ100年史（ポッキー）</a></td></tr>
+        <tr><td>じゃがりこ</td><td><a href="https://faq.calbee.co.jp/faq_detail.html?category=2344&amp;id=31&amp;page=1" target="_blank" rel="noopener">カルビー よくあるご質問</a>・<a href="https://gakumado.mynavi.jp/gmd/articles/58533" target="_blank" rel="noopener">カルビー担当者への取材記事</a></td></tr>
+        <tr><td>カルピス</td><td><a href="https://j-net21.smrj.go.jp/special/populardrinks/2012010401.html" target="_blank" rel="noopener">J-Net21（中小企業基盤整備機構）</a></td></tr>
+        <tr><td>グリコ</td><td><a href="https://www.glico.com/jp/customer/qa/2777/" target="_blank" rel="noopener">江崎グリコ お客様相談室</a></td></tr>
+        <tr><td>カップヌードル</td><td><a href="https://www.nissin.com/jp/company/chronicle/" target="_blank" rel="noopener">日清食品グループ 企業史</a></td></tr>
+        <tr><td>じゃがりこのキリン</td><td><a href="https://faq.calbee.co.jp/faq_detail.html?id=39&amp;k_id=yaoHCaAT7p8=&amp;page=1" target="_blank" rel="noopener">カルビー よくあるご質問</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</template>
+
+<script>
+(() => {
+  // ---- データ ----
+  const ITEMS = [
+    ['pocky', 'ポッキー'], ['jagariko', 'じゃがりこ'], ['pocari', 'ポカリスエット'], ['calpis', 'カルピス'],
+    ['uniqlo', 'ユニクロ'], ['glico', 'グリコ'], ['cupnoodle', 'カップヌードル'], ['kirin', 'じゃがりこのキリン']
+  ];
+  const Q2 = ['そのまま紹介する', '自分で調べてから紹介する', '紹介しない', '分からない'];
+  // 誤情報のID（答え合わせ前に目に入らないよう簡易エンコード）
+  const WRONG = JSON.parse(atob('WyJwb2NhcmkiLCJ1bmlxbG8iXQ=='));
+
+  const state = { trust: 50, share: null, flagged: new Set(), revealed: false };
+
+  // ---- タブ ----
+  const tabs = [...document.querySelectorAll('.tab')];
+  const keys = tabs.map(t => t.dataset.target);
+  function show(key, focusTab) {
+    if (!keys.includes(key)) key = 'chat';
+    tabs.forEach(t => {
+      const on = t.dataset.target === key;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      if (on && focusTab) t.focus();
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + key));
+    // 埋め込みプレビュー（about:srcdoc など）では履歴操作が禁止されるため、失敗しても続行する
+    if (location.hash !== '#' + key) {
+      try { history.replaceState(null, '', '#' + key); } catch (_) {}
+    }
+    window.scrollTo({ top: 0 });
+  }
+  tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.target)));
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  document.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    const el = e.target;
+    // 入力中（スライダー・選択肢など）は入力要素の操作を優先
+    if (el.matches('input, textarea, select, [role="radio"], .chip')) return;
+    const cur = keys.indexOf(tabs.find(t => t.getAttribute('aria-selected') === 'true').dataset.target);
+    const next = keys[(cur + (e.key === 'ArrowRight' ? 1 : keys.length - 1)) % keys.length];
+    show(next, el.classList.contains('tab'));
+  });
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+  // ---- 画像（任意） ----
+  // 自分で撮影した写真など、公開してよい画像だけを ./assets/ に置いて登録する。
+  // 例: pocky: { src: './assets/pocky.jpg', alt: 'ポッキー', credit: '撮影：Local Bridge' }
+  // credit に URL を付ける場合: credit: '江崎グリコ株式会社', href: 'https://...'
+  const PHOTOS = {};
+  const credits = [];
+  document.querySelectorAll('.ill[data-photo]').forEach(fig => {
+    const ph = PHOTOS[fig.dataset.photo];
+    if (!ph) return;
+    const img = new Image();
+    img.src = ph.src; img.alt = ph.alt || ''; img.loading = 'lazy';
+    fig.replaceChildren(img);
+    credits.push(ph);
+  });
+  if (credits.length) {
+    const list = document.getElementById('image-credit-list');
+    credits.forEach(c => {
+      const li = document.createElement('li');
+      li.textContent = (c.alt ? c.alt + '：' : '');
+      if (c.href) { const a = document.createElement('a'); a.href = c.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = c.credit; li.appendChild(a); }
+      else li.append(c.credit || '');
+      list.appendChild(li);
+    });
+    document.getElementById('image-credits').hidden = false;
+  }
+
+  // ---- チャットの再生 ----
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = new Set();
+  const wait = ms => new Promise(r => { const t = setTimeout(() => { timers.delete(t); r(); }, ms); timers.add(t); });
+  let runId = 0;
+  function finish(msg) {
+    msg.classList.remove('is-thinking', 'is-streaming');
+    msg.querySelectorAll('.body > *').forEach(el => el.classList.remove('wait'));
+  }
+  async function play(msg, id) {
+    const blocks = [...msg.querySelectorAll('.body > *')];
+    if (reduce) { finish(msg); return; }
+    blocks.forEach(el => { el.classList.add('wait'); el.classList.remove('show'); });
+    msg.classList.add('is-thinking', 'is-streaming');
+    await wait(1100); if (id !== runId) return;
+    msg.classList.remove('is-thinking');
+    for (const el of blocks) {
+      el.classList.remove('wait'); el.classList.add('show');
+      await wait(el.classList.contains('tip') ? 420 : 220); if (id !== runId) return;
+    }
+    msg.classList.remove('is-streaming');
+  }
+  function skipAll() {
+    runId++; timers.forEach(clearTimeout); timers.clear();
+    document.querySelectorAll('.msg.ai').forEach(finish);
+  }
+  const ai1 = document.getElementById('ai-1'), ai2 = document.getElementById('ai-2');
+  const followup = document.getElementById('followup'), suggest = document.getElementById('suggest');
+  function startChat() {
+    skipAll(); followup.hidden = true; suggest.hidden = true;
+    const id = ++runId;
+    // 1回目の回答が出そろってから、聞き返しボタンを出す
+    play(ai1, id).then(() => { if (id === runId) suggest.hidden = false; });
+  }
+  document.getElementById('ask').addEventListener('click', () => {
+    suggest.hidden = true; followup.hidden = false;
+    finish(ai1);
+    const id = ++runId; play(ai2, id);
+    followup.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+  document.getElementById('skip').addEventListener('click', () => {
+    skipAll(); followup.hidden = false; suggest.hidden = true;
+  });
+  document.getElementById('replay').addEventListener('click', () => { window.scrollTo({ top: 0 }); startChat(); });
+  startChat();
+
+  // ---- Q1 ----
+  const q1 = document.getElementById('q1');
+  const q1out = document.getElementById('q1-out');
+  q1.addEventListener('input', () => { state.trust = +q1.value; q1out.textContent = q1.value + '%'; renderYou(); });
+
+  // ---- Q2（単一選択） ----
+  const q2 = document.getElementById('q2');
+  Q2.forEach((label, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', 'false');
+    b.tabIndex = i === 0 ? 0 : -1;
+    b.addEventListener('click', () => {
+      state.share = label;
+      [...q2.children].forEach(c => { const on = c === b; c.setAttribute('aria-checked', on); c.tabIndex = on ? 0 : -1; });
+      renderYou();
+    });
+    b.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+      e.preventDefault();
+      const list = [...q2.children];
+      const d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : -1;
+      const n = list[(list.indexOf(b) + d + list.length) % list.length];
+      n.focus(); n.click();
+    });
+    q2.appendChild(b);
+  });
+
+  // ---- Q3（複数選択） ----
+  const q3 = document.getElementById('q3');
+  ITEMS.forEach(([id, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label;
+    b.setAttribute('aria-pressed', 'false');
+    b.addEventListener('click', () => {
+      const on = !state.flagged.has(id);
+      on ? state.flagged.add(id) : state.flagged.delete(id);
+      b.setAttribute('aria-pressed', on);
+      renderVerdicts(); renderYou();
+    });
+    q3.appendChild(b);
+  });
+
+  // ---- 答え合わせ ----
+  document.getElementById('reveal').addEventListener('click', () => {
+    const result = document.getElementById('result');
+    result.appendChild(document.getElementById('result-tpl').content.cloneNode(true));
+    result.hidden = false;
+    document.getElementById('gate').hidden = true;
+    document.getElementById('answer-next').hidden = false;
+    state.revealed = true;
+    renderVerdicts(); renderYou();
+  });
+
+  function renderVerdicts() {
+    const box = document.getElementById('verdicts');
+    if (!box) return;
+    box.innerHTML = '';
+    ITEMS.forEach(([id, label]) => {
+      const wrong = WRONG.includes(id);
+      const d = document.createElement('div');
+      d.className = 'verdict ' + (wrong ? 'ng' : 'ok');
+      d.innerHTML = `<div class="name"></div><span class="tag">${wrong ? '誤情報' : '正しい'}</span>` +
+        (state.flagged.has(id) ? '<span class="mine">● あなたが気になった項目</span>' : '');
+      d.querySelector('.name').textContent = label;
+      box.appendChild(d);
+    });
+  }
+
+  function renderYou() {
+    const el = document.getElementById('you');
+    if (!el) return;
+    const found = WRONG.filter(id => state.flagged.has(id)).length;
+    const lines = [`あなたの信用度：<b>${state.trust}%</b>`];
+    if (state.share) lines.push(`友達への紹介：<b>${state.share}</b>`);
+    lines.push(state.flagged.size
+      ? `気になった項目 ${state.flagged.size}個のうち、誤情報は <b>${found} / 2</b> 個でした。`
+      : '気になった項目は選ばれていません。');
+    el.innerHTML = lines.join('<br>');
+  }
+
+  show(location.hash.slice(1) || 'chat');
+})();
+</script>
+</body>
+</html>
