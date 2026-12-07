@@ -353,7 +353,10 @@
       if (on && focusTab) t.focus();
     });
     document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + key));
-    if (location.hash !== '#' + key) history.replaceState(null, '', '#' + key);
+    // 埋め込みプレビュー（about:srcdoc など）では履歴操作が禁止されるため、失敗しても続行する
+    if (location.hash !== '#' + key) {
+      try { history.replaceState(null, '', '#' + key); } catch (_) {}
+    }
     window.scrollTo({ top: 0 });
   }
   tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.target)));
