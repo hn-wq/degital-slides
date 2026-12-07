@@ -46,11 +46,51 @@
   .ui .inner { max-width:760px; margin:0 auto; }
   .ui .user { display:flex; justify-content:flex-end; margin:0 0 30px; }
   .ui .user div { background:#f1f3f5; border-radius:16px; padding:12px 20px; font-size:15.5px; line-height:1.7; max-width:70%; }
-  .ui .user.later { margin-top:40px; }
+  .ui .user.later { margin-top:36px; }
   .ui p { font-size:15.5px; line-height:1.85; margin:0 0 14px; }
   .ui h3 { font-size:17px; font-weight:700; margin:30px 0 8px; display:flex; gap:10px; align-items:baseline; }
   .ui h3 .no { font-family:Inter, var(--font); font-size:13px; font-weight:800; color:#fff; background:#374151; border-radius:6px; padding:2px 8px; flex:none; }
   .ui hr { border:0; border-top:1px solid var(--line); margin:34px 0 0; }
+
+  /* ===== チャットの演出 ===== */
+  .chat { background:#fff; }
+  .chat-top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 20px; border-bottom:1px solid var(--line); background:#fafbfc; }
+  .chat-title { font-weight:700; font-size:14px; color:#374151; }
+  .chat-tools { display:flex; gap:14px; }
+  .link-btn { appearance:none; border:0; background:none; padding:4px 0; font:inherit; font-size:13px; color:var(--muted); cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .link-btn:hover { color:var(--ink); }
+  .msg .who { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:700; color:#374151; margin:0 0 12px; }
+  .avatar { width:30px; height:30px; border-radius:50%; background:var(--shell); color:#86efac; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .avatar svg { width:18px; height:18px; }
+  .thinking { display:none; align-items:center; gap:5px; color:var(--muted); font-size:13.5px; padding:6px 0 10px; }
+  .thinking i { width:7px; height:7px; border-radius:50%; background:#9ca3af; animation:blink 1.1s infinite ease-in-out; }
+  .thinking i:nth-child(2) { animation-delay:.18s; } .thinking i:nth-child(3) { animation-delay:.36s; }
+  .thinking span { margin-left:6px; }
+  .msg.is-thinking .thinking { display:flex; }
+  @keyframes blink { 0%,80%,100% { opacity:.25; transform:translateY(0); } 40% { opacity:1; transform:translateY(-2px); } }
+  .body > .wait { display:none; }
+  .body > .show { animation:rise .35s ease-out both; }
+  @keyframes rise { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+  .tip { display:grid; grid-template-columns:150px 1fr; gap:20px; align-items:start; margin:26px 0 6px; }
+  .tip h3 { margin-top:0; }
+  .tip p:last-child { margin-bottom:0; }
+  .ill { margin:2px 0 0; aspect-ratio:4/3; border-radius:12px; background:var(--tile, #f3f4f6); display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .ill svg { width:84%; height:84%; }
+  .ill img { width:100%; height:100%; object-fit:cover; display:block; }
+  .actions { display:flex; gap:14px; margin:16px 0 0; color:#9ca3af; }
+  .actions svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .msg.is-thinking .actions, .msg.is-streaming .actions { visibility:hidden; }
+  .composer-wrap { border-top:1px solid var(--line); padding:14px 20px 18px; background:#fff; }
+  .composer-wrap .inner2 { max-width:760px; margin:0 auto; }
+  .suggest { max-width:760px; margin:0 auto 12px; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .suggest span { font-size:13px; color:var(--muted); }
+  .suggest[hidden] { display:none; }
+  .composer { max-width:760px; margin:0 auto; display:flex; align-items:center; justify-content:space-between; border:1px solid #d1d5db; border-radius:16px; padding:10px 10px 10px 18px; color:#9ca3af; font-size:15px; }
+  .composer b { width:34px; height:34px; border-radius:50%; background:#e5e7eb; display:inline-flex; align-items:center; justify-content:center; }
+  .composer svg { width:18px; height:18px; fill:none; stroke:#fff; stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round; }
+  .image-credits { margin:14px 4px 0; font-size:13.5px; color:var(--muted); }
+  .image-credits summary { cursor:pointer; font-weight:700; }
+  .image-credits ul { margin:8px 0; padding-left:20px; line-height:1.8; }
 
   /* ===== 評価フォーム ===== */
   .card { background:#fff; border-radius:14px; padding:28px; box-shadow:0 6px 24px rgba(0,0,0,.08); }
@@ -127,6 +167,9 @@
 
   @media (max-width:760px) {
     .ui { padding:24px 18px; }
+    .tip { grid-template-columns:1fr; gap:10px; }
+    .ill { max-width:220px; aspect-ratio:16/9; }
+    .composer-wrap { padding:12px 14px 14px; }
     .ui .user div { max-width:90%; }
     .card { padding:22px 18px; }
     .meter output { font-size:32px; min-width:80px; }
@@ -138,7 +181,12 @@
     .message { font-size:22px; }
     table.sources td:first-child { white-space:normal; }
   }
+  @media (prefers-reduced-motion: reduce) {
+    .thinking i, .body > .show { animation:none; }
+  }
   @media print {
+    .chat-tools, .composer-wrap { display:none; }
+    .body > .wait, #followup[hidden] { display:block !important; }
     .shell-header .tabs, .hint, .next-row, .gate { display:none; }
     .panel { display:block !important; break-after:page; }
     body { background:#fff; }
@@ -163,55 +211,126 @@
 
   <!-- ================= 1. AIとの会話 ================= -->
   <section class="panel active" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
-    <div class="frame ui"><div class="inner">
-      <div class="user"><div>普段何気なく使っている商品やサービスの名前って、どんな由来があるんですか？<br>大学生でも知っている身近なものを中心に、友達に話したくなるような面白い豆知識を教えてください。</div></div>
+    <div class="frame chat">
+      <div class="chat-top">
+        <span class="chat-title">商品名の由来の豆知識</span>
+        <span class="chat-tools">
+          <button type="button" class="link-btn" id="skip">すぐに全文を表示</button>
+          <button type="button" class="link-btn" id="replay">最初から再生</button>
+        </span>
+      </div>
+      <div class="ui"><div class="inner">
+        <div class="user"><div>普段何気なく使っている商品やサービスの名前って、どんな由来があるんですか？<br>大学生でも知っている身近なものを中心に、友達に話したくなるような面白い豆知識を教えてください。</div></div>
 
-      <p>実は、普段何気なく目にしている商品名には、開発者の思いや意外なエピソードが隠されています。</p>
-      <p>思わず誰かに話したくなる、身近な商品の名前の由来を8つ紹介します！</p>
+        <div class="msg ai" id="ai-1">
+          <div class="who"><span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="currentColor"/></svg></span>AIアシスタント</div>
+          <div class="thinking" aria-hidden="true"><i></i><i></i><i></i><span>回答を作成しています</span></div>
+          <div class="body">
+            <p>実は、普段何気なく目にしている商品名には、開発者の思いや意外なエピソードが隠されています。</p>
+            <p>思わず誰かに話したくなる、身近な商品の名前の由来を8つ紹介します！</p>
 
-      <h3><span class="no">1</span>ポッキー ― 食べるときの音から誕生</h3>
-      <p>ポッキーの名前は、食べたときの「ポッキン」という音に由来しています。</p>
-      <p>当初は「チョコテック」という名前で販売する予定でしたが、すでに商標登録されていたため、食感を表現した現在の名前になりました。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="pocky" style="--tile:#fbeee6"><svg viewBox="0 0 120 90" aria-hidden="true"><g transform="rotate(-24 60 45)"><g><rect x="18" y="26" width="84" height="7" rx="3.5" fill="#e9c47f"/><rect x="18" y="26" width="60" height="7" rx="3.5" fill="#6b3f2a"/></g><g transform="translate(4 13)"><rect x="18" y="26" width="84" height="7" rx="3.5" fill="#e9c47f"/><rect x="18" y="26" width="60" height="7" rx="3.5" fill="#7a4a32"/></g><g transform="translate(-6 26)"><rect x="18" y="26" width="84" height="7" rx="3.5" fill="#e9c47f"/><rect x="18" y="26" width="60" height="7" rx="3.5" fill="#5e3624"/></g></g><path d="M92 20l6-6M98 28l8-2M88 12l1-8" stroke="#c98a5a" stroke-width="2.5" stroke-linecap="round"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">1</span>ポッキー ― 食べるときの音から誕生</h3>
+                <p>ポッキーの名前は、食べたときの「ポッキン」という音に由来しています。</p>
+                <p>当初は「チョコテック」という名前で販売する予定でしたが、すでに商標登録されていたため、食感を表現した現在の名前になりました。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">2</span>じゃがりこ ― 実は女性の名前が由来</h3>
-      <p>開発担当者が友人の「りかこ」さんに試作品を食べてもらったところ、とてもおいしそうに食べてくれたそうです。</p>
-      <p>そこで「じゃがいも」と「りかこ」を組み合わせて、「じゃがりこ」という名前が生まれました。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="jagarico" style="--tile:#eef5e6"><svg viewBox="0 0 120 90" aria-hidden="true"><g fill="#efd58f" stroke="#d6b766" stroke-width="1"><rect x="40" y="10" width="6" height="40" rx="3" transform="rotate(-10 43 30)"/><rect x="50" y="6" width="6" height="44" rx="3"/><rect x="60" y="9" width="6" height="42" rx="3" transform="rotate(6 63 30)"/><rect x="70" y="12" width="6" height="40" rx="3" transform="rotate(14 73 32)"/><rect x="56" y="14" width="6" height="36" rx="3" transform="rotate(-4 59 32)"/></g><path d="M34 36h52l-6 46H40z" fill="#f7f5ef" stroke="#b9b2a2" stroke-width="2" stroke-linejoin="round"/><path d="M36 48h48" stroke="#d9d3c5" stroke-width="2"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">2</span>じゃがりこ ― 実は女性の名前が由来</h3>
+                <p>開発担当者が友人の「りかこ」さんに試作品を食べてもらったところ、とてもおいしそうに食べてくれたそうです。</p>
+                <p>そこで「じゃがいも」と「りかこ」を組み合わせて、「じゃがりこ」という名前が生まれました。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">3</span>ポカリスエット ― 汗で失われた水分を補う</h3>
-      <p>「ポカリ」は、英語の「Pocket（ポケット）」をもとにした造語です。</p>
-      <p>外出先でも手軽に持ち歩き、汗で失われた水分を補給できる飲料というコンセプトから、汗を意味する「Sweat」と組み合わせて名付けられました。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="pocarisweat" style="--tile:#e7f1fb"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="50" y="6" width="16" height="9" rx="2" fill="#c9d6e4"/><path d="M50 15h16v6c8 4 10 9 10 15v42a6 6 0 0 1-6 6H46a6 6 0 0 1-6-6V36c0-6 2-11 10-15z" fill="#f4f8fc" stroke="#a9bccf" stroke-width="2"/><path d="M42 48h32v30a4 4 0 0 1-4 4H46a4 4 0 0 1-4-4z" fill="#bfdaf3"/><path d="M92 30c0 0-7 8-7 13a7 7 0 0 0 14 0c0-5-7-13-7-13z" fill="#7fb6e6"/><path d="M24 54c0 0-5 6-5 9a5 5 0 0 0 10 0c0-3-5-9-5-9z" fill="#a9cdee"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">3</span>ポカリスエット ― 汗で失われた水分を補う</h3>
+                <p>「ポカリ」は、英語の「Pocket（ポケット）」をもとにした造語です。</p>
+                <p>外出先でも手軽に持ち歩き、汗で失われた水分を補給できる飲料というコンセプトから、汗を意味する「Sweat」と組み合わせて名付けられました。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">4</span>カルピス ― 栄養素とサンスクリット語</h3>
-      <p>カルピスの「カル」はカルシウム、「ピス」はサンスクリット語の「サルピス」に由来しています。</p>
-      <p>サルピスは仏教で乳製品の味を表す言葉の一つです。おいしさと栄養を兼ね備えた飲料にしたいという背景が、名前にも表れています。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="calpis" style="--tile:#eef1fa"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M68 4l-6 36" stroke="#e58f8f" stroke-width="4" stroke-linecap="round"/><path d="M38 22h44l-6 60H44z" fill="#f6f8fc" stroke="#aeb7c8" stroke-width="2" stroke-linejoin="round"/><path d="M40 38h40l-4.6 42H44.6z" fill="#fff" stroke="#e3e7ef"/><rect x="46" y="42" width="11" height="11" rx="2" fill="#e8eef8" stroke="#cfd8e6" transform="rotate(-12 51 47)"/><rect x="60" y="46" width="10" height="10" rx="2" fill="#e8eef8" stroke="#cfd8e6" transform="rotate(10 65 51)"/><circle cx="94" cy="26" r="3" fill="#c7d0e2"/><circle cx="24" cy="44" r="2.5" fill="#c7d0e2"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">4</span>カルピス ― 栄養素とサンスクリット語</h3>
+                <p>カルピスの「カル」はカルシウム、「ピス」はサンスクリット語の「サルピス」に由来しています。</p>
+                <p>サルピスは仏教で乳製品の味を表す言葉の一つです。おいしさと栄養を兼ね備えた飲料にしたいという背景が、名前にも表れています。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">5</span>ユニクロ ― 手頃で個性的なファッション</h3>
-      <p>UNIQLOは「Unique」と「Low Cost」を組み合わせた造語です。</p>
-      <p>「個性的で品質の良い服を、誰もが手頃な価格で購入できるように」というブランドの理念が名前に込められています。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="uniqlo" style="--tile:#eef0f3"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M60 6a5 5 0 1 1 5 5c-3 0-5 2-5 4v2" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linecap="round"/><path d="M30 26l30-9 30 9" fill="none" stroke="#8b95a3" stroke-width="2.5" stroke-linejoin="round"/><path d="M48 24c3 5 21 5 24 0l18 8 8 16-12 5-4-8v38H38V45l-4 8-12-5 8-16z" fill="#9fb3c8" stroke="#7d93aa" stroke-width="2" stroke-linejoin="round"/><path d="M48 24c3 6 21 6 24 0" fill="none" stroke="#7d93aa" stroke-width="2"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">5</span>ユニクロ ― 手頃で個性的なファッション</h3>
+                <p>UNIQLOは「Unique」と「Low Cost」を組み合わせた造語です。</p>
+                <p>「個性的で品質の良い服を、誰もが手頃な価格で購入できるように」というブランドの理念が名前に込められています。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">6</span>グリコ ― 栄養成分の名前から</h3>
-      <p>グリコの名前は、体内でエネルギー源となる「グリコーゲン」に由来しています。</p>
-      <p>創業者はカキに含まれるグリコーゲンに着目し、栄養価のあるお菓子を開発しました。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="glico" style="--tile:#fbf2e3"><svg viewBox="0 0 120 90" aria-hidden="true"><rect x="22" y="44" width="28" height="28" rx="6" fill="#e3b26b" stroke="#c48f45" stroke-width="2"/><rect x="54" y="38" width="30" height="30" rx="6" fill="#d9a45c" stroke="#b8833d" stroke-width="2" transform="rotate(8 69 53)"/><rect x="40" y="16" width="26" height="26" rx="6" fill="#eac184" stroke="#c99a55" stroke-width="2" transform="rotate(-10 53 29)"/><path d="M28 50h8M61 45h9M46 22h7" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/><path d="M96 34l-6 12h8l-6 12" fill="none" stroke="#e0a03c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">6</span>グリコ ― 栄養成分の名前から</h3>
+                <p>グリコの名前は、体内でエネルギー源となる「グリコーゲン」に由来しています。</p>
+                <p>創業者はカキに含まれるグリコーゲンに着目し、栄養価のあるお菓子を開発しました。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">7</span>カップヌードル ― 世界で通じる名前を目指して</h3>
-      <p>カップヌードルは、海外でも通用する商品にしたいという思いから、英語を使った名前が付けられました。</p>
-      <p>日本だけでなく世界への展開を意識したネーミングだったのです。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="cupnoodle" style="--tile:#f3efe8"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M48 8c-4 5 4 8 0 13M60 6c-4 5 4 8 0 13M72 8c-4 5 4 8 0 13" fill="none" stroke="#c9bfae" stroke-width="2.5" stroke-linecap="round"/><path d="M34 28h52l-6 54H40z" fill="#fbfaf7" stroke="#b5ab99" stroke-width="2" stroke-linejoin="round"/><path d="M38 30q5 6 10 0t10 0 10 0 10 0 8 0" fill="none" stroke="#e7c97a" stroke-width="3"/><path d="M37 46h46M39 66h42" stroke="#e2dbcd" stroke-width="2"/><g transform="translate(92 30)"><circle r="13" fill="#fff" stroke="#b5ab99" stroke-width="2"/><path d="M-12 0h24M0-12a18 18 0 0 1 0 24M0-12a18 18 0 0 0 0 24" fill="none" stroke="#b5ab99" stroke-width="1.5"/></g></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">7</span>カップヌードル ― 世界で通じる名前を目指して</h3>
+                <p>カップヌードルは、海外でも通用する商品にしたいという思いから、英語を使った名前が付けられました。</p>
+                <p>日本だけでなく世界への展開を意識したネーミングだったのです。</p>
+              </div>
+            </div>
 
-      <h3><span class="no">8</span>じゃがりこのキリン ― 実はダジャレ</h3>
-      <p>じゃがりこのパッケージに描かれているキリンにも理由があります。</p>
-      <p>「食べだしたらきりがない」という言葉の「きり」と「キリン」をかけたダジャレが、キャラクター採用のきっかけです。</p>
+            <div class="tip">
+              <figure class="ill" data-photo="jagarico-kirin" style="--tile:#fbf4dc"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M52 40c-2 16-4 30-6 46h22c-1-16-2-30-4-46z" fill="#f2c458"/><circle cx="55" cy="58" r="3.5" fill="#c98a3a"/><circle cx="61" cy="72" r="3" fill="#c98a3a"/><path d="M50 14v-8M64 14v-8" stroke="#d9a63c" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="6" r="3" fill="#b8792c"/><circle cx="64" cy="6" r="3" fill="#b8792c"/><ellipse cx="60" cy="28" rx="18" ry="15" fill="#f2c458"/><ellipse cx="68" cy="35" rx="11" ry="8" fill="#f6dc94"/><circle cx="54" cy="24" r="2.6" fill="#2f2a24"/><circle cx="66" cy="34" r="1.2" fill="#8a6a3a"/><circle cx="71" cy="34" r="1.2" fill="#8a6a3a"/><path d="M42 20l-8-4 4 8z" fill="#e9b544"/><circle cx="48" cy="34" r="2.6" fill="#c98a3a"/><circle cx="58" cy="15" r="2.2" fill="#c98a3a"/></svg></figure>
+              <div class="tip-body">
+                <h3><span class="no">8</span>じゃがりこのキリン ― 実はダジャレ</h3>
+                <p>じゃがりこのパッケージに描かれているキリンにも理由があります。</p>
+                <p>「食べだしたらきりがない」という言葉の「きり」と「キリン」をかけたダジャレが、キャラクター採用のきっかけです。</p>
+              </div>
+            </div>
 
-      <p style="margin-top:28px">身近な商品でも、名前の由来を知ると少し見方が変わりますよね。</p>
-      <p>友達との雑談や、ちょっとした話のネタにもおすすめです！</p>
+            <p style="margin-top:26px">身近な商品でも、名前の由来を知ると少し見方が変わりますよね。</p>
+            <p>友達との雑談や、ちょっとした話のネタにもおすすめです！</p>
+          </div>
+          <div class="actions" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-7a2 2 0 0 1 3 2l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg><svg viewBox="0 0 24 24"><path d="M7 13V4H4v9zM7 13l4 7a2 2 0 0 0 3-2l-1-4h5a2 2 0 0 0 2-2.3l-1.2-6A2 2 0 0 0 16.8 4H7"/></svg><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></div>
+        </div>
 
-      <hr>
-      <div class="user later"><div>面白いですね！今度友達に話してみようと思います。<br>本当に全部正しい情報ですか？</div></div>
-
-      <p>はい、基本的には各商品の開発背景や、広く知られているネーミングの由来に基づいた情報です。</p>
-      <p>ただし、分かりやすく紹介するため、一部のエピソードは簡潔にまとめています。</p>
-      <p>特に、じゃがりこの名前の由来やカルピスの語源は、意外性があって話のネタにぴったりです。</p>
-      <p style="margin:0">友達との雑談であれば、そのまま紹介しても問題ないと思います！</p>
-    </div></div>
+        <div id="followup" hidden>
+          <div class="user later"><div>面白いですね！今度友達に話してみようと思います。<br>本当に全部正しい情報ですか？</div></div>
+          <div class="msg ai" id="ai-2">
+            <div class="who"><span class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z" fill="currentColor"/></svg></span>AIアシスタント</div>
+            <div class="thinking" aria-hidden="true"><i></i><i></i><i></i><span>回答を作成しています</span></div>
+            <div class="body">
+              <p>はい、基本的には各商品の開発背景や、広く知られているネーミングの由来に基づいた情報です。</p>
+              <p>ただし、分かりやすく紹介するため、一部のエピソードは簡潔にまとめています。</p>
+              <p>特に、じゃがりこの名前の由来やカルピスの語源は、意外性があって話のネタにぴったりです。</p>
+              <p style="margin:0">友達との雑談であれば、そのまま紹介しても問題ないと思います！</p>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="composer-wrap">
+        <div class="suggest" id="suggest"><button type="button" class="chip" id="ask">本当に全部正しい情報ですか？</button><span>タップしてAIに聞き返してみよう</span></div>
+        <div class="composer" aria-hidden="true"><span>AIにメッセージを送信</span><b><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg></b></div>
+      </div>
+    </div>
+    <details class="image-credits" id="image-credits" hidden>
+      <summary>画像出典</summary>
+      <ul id="image-credit-list"></ul>
+      <p>本ページはAIリテラシー教育を目的とした教材です。各商品の名称・画像の権利は各権利者に帰属します。</p>
+    </details>
     <div class="next-row"><button class="btn primary" type="button" data-go="rate">評価する →</button></div>
   </section>
 
@@ -371,6 +490,78 @@
     show(next, el.classList.contains('tab'));
   });
   window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+  // ---- 画像（任意） ----
+  // 自分で撮影した写真など、公開してよい画像だけを ./assets/ に置いて登録する。
+  // 例: pocky: { src: './assets/pocky.jpg', alt: 'ポッキー', credit: '撮影：Local Bridge' }
+  // credit に URL を付ける場合: credit: '江崎グリコ株式会社', href: 'https://...'
+  const PHOTOS = {};
+  const credits = [];
+  document.querySelectorAll('.ill[data-photo]').forEach(fig => {
+    const ph = PHOTOS[fig.dataset.photo];
+    if (!ph) return;
+    const img = new Image();
+    img.src = ph.src; img.alt = ph.alt || ''; img.loading = 'lazy';
+    fig.replaceChildren(img);
+    credits.push(ph);
+  });
+  if (credits.length) {
+    const list = document.getElementById('image-credit-list');
+    credits.forEach(c => {
+      const li = document.createElement('li');
+      li.textContent = (c.alt ? c.alt + '：' : '');
+      if (c.href) { const a = document.createElement('a'); a.href = c.href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = c.credit; li.appendChild(a); }
+      else li.append(c.credit || '');
+      list.appendChild(li);
+    });
+    document.getElementById('image-credits').hidden = false;
+  }
+
+  // ---- チャットの再生 ----
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const timers = new Set();
+  const wait = ms => new Promise(r => { const t = setTimeout(() => { timers.delete(t); r(); }, ms); timers.add(t); });
+  let runId = 0;
+  function finish(msg) {
+    msg.classList.remove('is-thinking', 'is-streaming');
+    msg.querySelectorAll('.body > *').forEach(el => el.classList.remove('wait'));
+  }
+  async function play(msg, id) {
+    const blocks = [...msg.querySelectorAll('.body > *')];
+    if (reduce) { finish(msg); return; }
+    blocks.forEach(el => { el.classList.add('wait'); el.classList.remove('show'); });
+    msg.classList.add('is-thinking', 'is-streaming');
+    await wait(1100); if (id !== runId) return;
+    msg.classList.remove('is-thinking');
+    for (const el of blocks) {
+      el.classList.remove('wait'); el.classList.add('show');
+      await wait(el.classList.contains('tip') ? 420 : 220); if (id !== runId) return;
+    }
+    msg.classList.remove('is-streaming');
+  }
+  function skipAll() {
+    runId++; timers.forEach(clearTimeout); timers.clear();
+    document.querySelectorAll('.msg.ai').forEach(finish);
+  }
+  const ai1 = document.getElementById('ai-1'), ai2 = document.getElementById('ai-2');
+  const followup = document.getElementById('followup'), suggest = document.getElementById('suggest');
+  function startChat() {
+    skipAll(); followup.hidden = true; suggest.hidden = true;
+    const id = ++runId;
+    // 1回目の回答が出そろってから、聞き返しボタンを出す
+    play(ai1, id).then(() => { if (id === runId) suggest.hidden = false; });
+  }
+  document.getElementById('ask').addEventListener('click', () => {
+    suggest.hidden = true; followup.hidden = false;
+    finish(ai1);
+    const id = ++runId; play(ai2, id);
+    followup.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  });
+  document.getElementById('skip').addEventListener('click', () => {
+    skipAll(); followup.hidden = false; suggest.hidden = true;
+  });
+  document.getElementById('replay').addEventListener('click', () => { window.scrollTo({ top: 0 }); startChat(); });
+  startChat();
 
   // ---- Q1 ----
   const q1 = document.getElementById('q1');
